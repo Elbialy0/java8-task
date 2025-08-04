@@ -3,7 +3,10 @@ package org.example;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Optional;
+import java.util.function.*;
+import java.util.stream.Stream;
+
 public class StreamsExample {
 
     public static void main(final String[] args) {
@@ -29,27 +32,96 @@ public class StreamsExample {
 
         banner("Active authors");
         // TODO With functional interfaces declared
+        Predicate<Author> authorPredicate = new Predicate<Author>() {
+            @Override
+            public boolean test(Author author) {
+                return author.active;
+            }
+        };
+
+        authors.stream().filter(authorPredicate).forEach(authorPrintConsumer);
 
         banner("Active authors - lambda");
         // TODO With functional interfaces used directly
+        authors.stream().filter(user->user.active).forEach(System.out::println);
 
         banner("Active books for all authors");
         // TODO With functional interfaces declared
+        Predicate<Book> activeBook = new Predicate<Book>() {
+            @Override
+            public boolean test(Book book) {
+                return book.published;
+            }
+        };
+        Consumer<Book> bookPrinter = new Consumer<Book>() {
+            @Override
+            public void accept(Book book) {
+                System.out.println(book);
+            }
+        };
+
+        Function<Author, Stream<Book>> bookAuthorFunction = new Function<Author,Stream<Book>>() {
+            @Override
+            public Stream<Book> apply(Author author) {
+                return author.books.stream();
+            }
+        };
+
+        authors.stream().flatMap(bookAuthorFunction).filter(activeBook)
+                        .forEach(bookPrinter);
 
         banner("Active books for all authors - lambda");
         // TODO With functional interfaces used directly
+        authors.stream().flatMap(author -> author.books.stream()).filter(book -> book.published)
+                        .forEach(System.out::println);
 
         banner("Average price for all books in the library");
         // TODO With functional interfaces declared
+        ToIntFunction<Book> bookPrice = new ToIntFunction<Book>() {
+            @Override
+            public int applyAsInt(Book book) {
+                return book.price;
+            }
+        };
+
+        Function<Book,Integer> bookIntegerFunction = new Function<Book, Integer>() {
+            @Override
+            public Integer apply(Book book) {
+                return book.price;
+            }
+        };
+
+        System.out.println(authors.stream().flatMap(bookAuthorFunction).mapToInt(bookPrice).average().getAsDouble());
+
 
         banner("Average price for all books in the library - lambda");
         // TODO With functional interfaces used directly
+        System.out.println(
+                authors.stream().flatMap(author -> author.books.stream())
+                        .mapToInt(book->book.price).average().getAsDouble()
+        );
+
 
         banner("Active authors that have at least one published book");
         // TODO With functional interfaces declared
+        Predicate<Author> predicate = new Predicate<Author>() {
+            @Override
+            public boolean test(Author author) {
+                for (Book book : author.books){
+                    if (book.published) return true;
+                }
+                return false;
+            }
+        };
+        authors.stream().filter(predicate).forEach(authorPrintConsumer);
 
         banner("Active authors that have at least one published book - lambda");
         // TODO With functional interfaces used directly
+        authors.stream().filter(author -> {
+            Optional<Book> firstPublishedBook = author.books.stream()
+                    .filter(book -> book.published).findFirst();
+            return firstPublishedBook.isPresent();
+        }).forEach(System.out::println);
 
     }
 
